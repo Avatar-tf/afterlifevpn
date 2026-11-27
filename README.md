@@ -2,11 +2,22 @@
 
 **Multi-protocol VPN server installer and management dashboard**
 
-Ubuntu **20.04 / 22.04 / 24.04 LTS** (24.04 recommended) · Hysteria2 · SlowDNS (dnstt) · Xray (VMess · VLESS · Trojan · Reality · Shadowsocks 2022) · SSH · WireGuard · Port 53 multiplexer
+**Ubuntu** 20.04 / 22.04 / 24.04 LTS and **Debian** 12 / 13 (Ubuntu 24.04 recommended) · Hysteria2 · SlowDNS (dnstt) · Xray (VMess · VLESS · Trojan · Reality · Shadowsocks 2022) · SSH · WireGuard · Port 53 multiplexer
 
 > **Use a fresh VPS.** Installation changes packages, services, nginx and firewall rules. Back up an existing machine before proceeding.
 
 ---
+
+## ✅ Supported operating systems
+
+| Operating system | Versions | Notes |
+| --- | --- | --- |
+| **Ubuntu** | 24.04 LTS | ⭐ Recommended |
+| **Ubuntu** | 22.04 LTS, 20.04 LTS | Fully supported |
+| **Debian** | 13 (Trixie) | Fully supported |
+| **Debian** | 12 (Bookworm) | Fully supported |
+
+Both **x86_64 (AMD64)** and **ARM64** servers work. The installer checks your system at the start and stops with a clear message on anything else — no half-finished installs.
 
 ## 🚀 Install in 3 easy steps
 
@@ -58,7 +69,7 @@ menu
 
 ## What you need
 
-- A VPS with a **public IPv4**, root/sudo access, and Ubuntu **20.04, 22.04 or 24.04 LTS**
+- A VPS with a **public IPv4**, root/sudo access, and one of the supported systems above (Ubuntu 20.04/22.04/24.04 LTS or Debian 12/13)
 - A **domain** pointed at the server (Step 1)
 - Your cloud firewall / security group allowing the ports in the table below (on Oracle Cloud, AWS, etc.). If everything is open already, you're fine.
 

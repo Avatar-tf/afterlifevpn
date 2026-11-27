@@ -97,6 +97,40 @@ EOF
     fi
 }
 
+# dnstt's go.mod requires Go 1.21+. Some supported systems ship an
+# older packaged Go (Debian 12: 1.19, Ubuntu 22.04: 1.18, 20.04: 1.14),
+# so check the version and fall back to the official Go toolchain.
+go_version_ok() {
+    have_cmd go || return 1
+    local v maj min rest
+    v=$(go env GOVERSION 2>/dev/null) || v=""
+    [[ -n "$v" ]] || v=$(go version 2>/dev/null | awk '{print $3}')
+    v="${v#go}"
+    maj="${v%%.*}"; rest="${v#*.}"; min="${rest%%.*}"
+    [[ "$maj" =~ ^[0-9]+$ && "$min" =~ ^[0-9]+$ ]] || return 1
+    (( maj > 1 || (maj == 1 && min >= 21) ))
+}
+
+install_official_go() {
+    local arch ver tgz
+    case "$(uname -m)" in
+        x86_64)        arch="amd64" ;;
+        aarch64|arm64) arch="arm64" ;;
+        *) echo -e "  ${RED}Unsupported CPU architecture for automatic Go install: $(uname -m)${NC}"; return 1 ;;
+    esac
+    ver=$(curl -fsSL --max-time 10 'https://go.dev/VERSION?m=text' 2>/dev/null | head -n 1) || ver=""
+    [[ "$ver" =~ ^go[0-9]+\.[0-9]+(\.[0-9]+)?$ ]] || ver="go1.23.4"
+    tgz="/tmp/${ver}.linux-${arch}.tar.gz"
+    echo -e "  ${YELLOW}Installing official Go toolchain ${ver} (${arch})...${NC}"
+    curl -fsSL "https://go.dev/dl/${ver}.linux-${arch}.tar.gz" -o "$tgz" || return 1
+    rm -rf /usr/local/go
+    tar -C /usr/local -xzf "$tgz" || { rm -f "$tgz"; return 1; }
+    rm -f "$tgz"
+    ln -sf /usr/local/go/bin/go /usr/local/bin/go
+    export PATH="/usr/local/go/bin:$PATH"
+    hash -r 2>/dev/null || true
+}
+
 ensure_build_deps() {
     local need=()
     have_cmd git || need+=(git)
@@ -106,7 +140,12 @@ ensure_build_deps() {
         apt-get update -qq
         DEBIAN_FRONTEND=noninteractive apt-get install -y -qq "${need[@]}" >/dev/null
     fi
-    have_cmd go || key_fail "go is required to build official dnstt-server"
+    have_cmd git || key_fail "git is required to download official dnstt-server"
+    if ! go_version_ok; then
+        echo -e "  ${YELLOW}Packaged Go is missing or older than 1.21; switching to the official toolchain...${NC}"
+        install_official_go || key_fail "could not install Go 1.21+, which is required to build official dnstt-server"
+    fi
+    go_version_ok || key_fail "go 1.21+ is required to build official dnstt-server"
 }
 
 install_dnstt() {

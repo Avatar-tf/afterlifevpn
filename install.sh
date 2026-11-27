@@ -7,6 +7,8 @@
 #   2) (Optional) A SlowDNS nameserver, if you delegated one
 # Everything else is automatic. Prompts read from /dev/tty, so the
 # one-line "wget | bash" install stays interactive in Termius.
+# Supported systems: Ubuntu 20.04 / 22.04 / 24.04 LTS and
+# Debian 12 (Bookworm) / 13 (Trixie), x86_64 or ARM64.
 
 # --- Must run as root -------------------------------------------
 if [[ $EUID -ne 0 ]]; then
@@ -19,6 +21,26 @@ if [[ $EUID -ne 0 ]]; then
    echo "  wget -qO- https://raw.githubusercontent.com/Avatar-tf/afterlifevpn/main/install.sh | sudo bash"
    exit 1
 fi
+
+# --- Detect the operating system --------------------------------
+# Supported: Ubuntu 20.04 / 22.04 / 24.04 LTS, Debian 12 / 13.
+SUPPORTED_SYSTEMS="Ubuntu 20.04, 22.04 or 24.04 LTS, or Debian 12 (Bookworm) or 13 (Trixie)"
+OS_ID="unknown"; OS_VERSION="unknown"; OS_NAME="Unknown Linux"
+if [[ -r /etc/os-release ]]; then
+    . /etc/os-release
+    OS_ID="${ID:-unknown}"
+    OS_VERSION="${VERSION_ID:-unknown}"
+    OS_NAME="${PRETTY_NAME:-$OS_ID $OS_VERSION}"
+fi
+case "$OS_ID:$OS_VERSION" in
+    ubuntu:20.04|ubuntu:22.04|ubuntu:24.04|debian:12|debian:13) ;;
+    *)
+        echo -e "\033[0;31mError: Unsupported operating system: $OS_NAME\033[0m"
+        echo "AFTERLIFE VPN runs on: $SUPPORTED_SYSTEMS."
+        exit 1
+        ;;
+esac
+export AFTERLIFE_OS_ID="$OS_ID" AFTERLIFE_OS_VERSION="$OS_VERSION"
 
 # --- Prompt helper (works even when the script is piped) --------
 ask() {
@@ -51,6 +73,9 @@ the dashboard) is installed for you. Answer the two questions,
 then sit back.
 GUIDE
 
+echo "Detected system: $OS_NAME"
+echo "Supported systems: $SUPPORTED_SYSTEMS."
+
 DOMAIN=${1:-}
 if [[ -z "$DOMAIN" ]]; then
     while true; do
@@ -72,7 +97,12 @@ while true; do
 done
 
 # --- Pre-flight: does the domain point at this server? ----------
-PUBLIC_IP=$(curl -4fsS --max-time 8 https://api.ipify.org || true)
+PUBLIC_IP=""
+if command -v curl >/dev/null 2>&1; then
+    PUBLIC_IP=$(curl -4fsS --max-time 8 https://api.ipify.org || true)
+elif command -v wget >/dev/null 2>&1; then
+    PUBLIC_IP=$(wget -qO- --timeout=8 https://api.ipify.org || true)
+fi
 if [[ -n "$PUBLIC_IP" ]]; then
     DOMAIN_IP=$(getent ahostsv4 "$DOMAIN" 2>/dev/null | awk 'NR==1{print $1}')
     if [[ -n "$DOMAIN_IP" && "$DOMAIN_IP" != "$PUBLIC_IP" ]]; then
@@ -92,6 +122,7 @@ echo
 echo "Ready to install:"
 echo "  Domain:             $DOMAIN"
 echo "  SlowDNS nameserver: ${NS_HOST:-<skipped - can be set later in the dashboard>}"
+echo "  System:             $OS_NAME"
 echo "  Server public IP:   ${PUBLIC_IP:-<unknown>}"
 ask "Press Enter to start, or Ctrl+C to cancel: " _START
 

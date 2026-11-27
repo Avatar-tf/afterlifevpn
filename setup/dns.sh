@@ -76,7 +76,7 @@ case $option in
         cat /etc/resolv.conf
         echo ""
         echo -e "${YELLOW}Active DNS Servers:${NC}"
-        systemd-resolve --status | grep "DNS Servers" -A 2
+        (resolvectl status 2>/dev/null || systemd-resolve --status 2>/dev/null) | grep "DNS Servers" -A 2
         ;;
     7)
         clear
