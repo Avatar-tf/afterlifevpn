@@ -2,25 +2,98 @@
 # ==========================================================
 # AFTERLIFE VPN - ULTIMATE MASTER INSTALLATION SCRIPT (Fixed)
 # ==========================================================
+# Interactive installer. You only need two things ready:
+#   1) A domain pointed to this server (for example on Cloudflare)
+#   2) (Optional) A SlowDNS nameserver, if you delegated one
+# Everything else is automatic. Prompts read from /dev/tty, so the
+# one-line "wget | bash" install stays interactive in Termius.
+
+# --- Must run as root -------------------------------------------
 if [[ $EUID -ne 0 ]]; then
+   if [[ -f "$0" ]] && command -v sudo >/dev/null 2>&1; then
+       echo "AFTERLIFE VPN needs root. Re-running with sudo..."
+       exec sudo bash "$0" "$@"
+   fi
    echo -e "\033[0;31mError: This script must be run as root.\033[0m"
+   echo "Run it with:"
+   echo "  wget -qO- https://raw.githubusercontent.com/Avatar-tf/afterlifevpn/main/install.sh | sudo bash"
    exit 1
 fi
 
+# --- Prompt helper (works even when the script is piped) --------
+ask() {
+    local _prompt="$1" _var="$2" _answer=""
+    if [[ -r /dev/tty ]]; then
+        read -r -p "$_prompt" _answer < /dev/tty || true
+    else
+        read -r -p "$_prompt" _answer || true
+    fi
+    printf -v "$_var" '%s' "$_answer"
+}
+
+clear 2>/dev/null || true
 printf '\n=====================================\n'
 printf '    WELCOME TO AFTERLIFE VPN\n'
 printf '=====================================\n'
+cat <<'GUIDE'
+This installer sets up your VPN server automatically.
+You will only be asked TWO things:
+
+  1) Your domain - the address you pointed to THIS server
+     (for example, on Cloudflare: an A record to this server's
+     IP. Keep it "DNS only" / grey cloud while installing, so
+     the free SSL certificate can be issued.)
+  2) Your SlowDNS nameserver - OPTIONAL. Press Enter to skip
+     and set it up later from the dashboard.
+
+Everything else (packages, SSL, Xray, Hysteria2, WireGuard and
+the dashboard) is installed for you. Answer the two questions,
+then sit back.
+GUIDE
+
 DOMAIN=${1:-}
 if [[ -z "$DOMAIN" ]]; then
-    read -p "Enter your domain (e.g., vpn.afterlife.example.com): " DOMAIN
+    while true; do
+        ask "Enter your domain (e.g., vpn.example.com): " DOMAIN
+        [[ -n "$DOMAIN" ]] && break
+        echo "A domain is required for SSL generation. Type it, or press Ctrl+C to quit."
+    done
 fi
-if [[ -z "$DOMAIN" ]]; then
-    echo "Domain is required for SSL generation. Exiting."
+if [[ ! "$DOMAIN" =~ ^[A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?$ ]]; then
+    echo "That does not look like a valid domain. Exiting."
     exit 1
 fi
 
-read -r -p "SlowDNS nameserver (optional; press Enter to skip): " NS_HOST
-if [[ -n "$NS_HOST" && ! "$NS_HOST" =~ ^[A-Za-z0-9.-]+$ ]]; then echo "Invalid nameserver hostname"; exit 1; fi
+while true; do
+    ask "SlowDNS nameserver (optional; press Enter to skip): " NS_HOST
+    [[ -z "$NS_HOST" ]] && break
+    [[ "$NS_HOST" =~ ^[A-Za-z0-9.-]+$ ]] && break
+    echo "Invalid nameserver hostname - letters, numbers, dots and dashes only. Try again, or press Enter to skip."
+done
+
+# --- Pre-flight: does the domain point at this server? ----------
+PUBLIC_IP=$(curl -4fsS --max-time 8 https://api.ipify.org || true)
+if [[ -n "$PUBLIC_IP" ]]; then
+    DOMAIN_IP=$(getent ahostsv4 "$DOMAIN" 2>/dev/null | awk 'NR==1{print $1}')
+    if [[ -n "$DOMAIN_IP" && "$DOMAIN_IP" != "$PUBLIC_IP" ]]; then
+        echo -e "\e[1;33mWarning:\e[0m $DOMAIN currently resolves to $DOMAIN_IP,"
+        echo "but this server's public IP is $PUBLIC_IP."
+        echo "The SSL certificate step will fail unless the domain points here."
+        echo "On Cloudflare: set the A record to $PUBLIC_IP and keep it DNS only (grey cloud)."
+        ask "Continue anyway? (y/N): " CONTINUE_INSTALL
+        if [[ ! "$CONTINUE_INSTALL" =~ ^[Yy]$ ]]; then
+            echo "Stopped. Fix the DNS record, give it a minute to update, then run the installer again."
+            exit 1
+        fi
+    fi
+fi
+
+echo
+echo "Ready to install:"
+echo "  Domain:             $DOMAIN"
+echo "  SlowDNS nameserver: ${NS_HOST:-<skipped - can be set later in the dashboard>}"
+echo "  Server public IP:   ${PUBLIC_IP:-<unknown>}"
+ask "Press Enter to start, or Ctrl+C to cancel: " _START
 
 echo -e "\e[1;33m[1/8] Updating System & Installing Dependencies...\e[0m"
 apt-get update -y || exit 1
@@ -482,6 +555,16 @@ if ! crontab -l 2>/dev/null | grep -q "user-expire.sh"; then
     (crontab -l 2>/dev/null; echo "0 0 * * * bash /usr/local/afterlifevpn/setup/user-expire.sh") | crontab -
 fi
 
-echo -e "\n\e[0;32m✓ AFTERLIFE VPN Installation Complete!\e[0m"
+echo -e "\n\e[0;32m\u2713 AFTERLIFE VPN Installation Complete!\e[0m"
+echo "-----------------------------------------------"
+echo "  Domain:  $DOMAIN"
+if [[ -n "$NS_HOST" ]]; then echo "  SlowDNS: $NS_HOST"; fi
+echo "  Server:  ${PUBLIC_IP:-}"
+echo
+echo "Next steps:"
+echo "  1) Type 'menu' (or 'afterlife') to open the dashboard."
+echo "  2) Create your first user from the dashboard menus"
+echo "     (Hysteria, Xray and SSH users are all managed there)."
+echo "  3) Hysteria2 runs on UDP port 4430 by default."
+echo "     Port 53 modes (SlowDNS sharing) are in the dashboard: Option 11."
 echo -e "\e[1;37mType 'menu' or 'afterlife' to launch the dashboard.\e[0m"
-echo -e "\e[1;36mHysteria configured on port 4430\e[0m\n"
