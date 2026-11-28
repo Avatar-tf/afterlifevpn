@@ -6,7 +6,9 @@ firewall, authentication, logging, user records or connection limits.
 """
 import collections
 import datetime as dt
+import json
 import os
+import pwd
 import re
 import shutil
 import subprocess
@@ -184,10 +186,38 @@ def ssh_sockets():
     return sockets
 
 
+def socket_user(pid, ip, who_map):
+    """Best-effort account name for one established SSH/Dropbear socket."""
+    if pid:
+        try:
+            cmdline = Path(f"/proc/{pid}/cmdline").read_bytes().replace(b"\0", b" ").decode("utf-8", "ignore")
+            match = re.search(r"sshd:\s*([A-Za-z0-9._-]+)[@\s\[]", cmdline)
+            if match and match.group(1) not in ("root", "sshd"):
+                return match.group(1)
+        except OSError:
+            pass
+        try:
+            for line in Path(f"/proc/{pid}/status").read_text().splitlines():
+                if line.startswith("Uid:"):
+                    uid = int(line.split()[1])
+                    if uid >= 1000:
+                        return pwd.getpwuid(uid).pw_name
+                    break
+        except (OSError, ValueError, KeyError):
+            pass
+    return who_map.get(ip, "\u2014")
+
+
 def ssh_rows():
+    who_map = {}
+    for line in run("who").splitlines():
+        match = re.search(r"^(\S+)\s+\S+.*\(([\d.]+)\)\s*$", line.strip())
+        if match:
+            who_map[match.group(2)] = match.group(1)
     groups = {}
     for socket in ssh_sockets():
-        key = (socket["type"], socket["ip"])
+        user = socket_user(socket["pid"], socket["ip"], who_map)
+        key = (user, socket["type"], socket["ip"])
         group = groups.setdefault(key, {"age": None, "rx": 0, "tx": 0,
                                         "rx_all": True, "tx_all": True, "count": 0})
         group["count"] += 1
@@ -200,11 +230,11 @@ def ssh_rows():
             else:
                 group[field] += socket[field]
     records = []
-    for (kind, ip), values in sorted(groups.items()):
+    for (user, kind, ip), values in sorted(groups.items()):
         rx = values["rx"] if values["rx_all"] else None
         tx = values["tx"] if values["tx_all"] else None
         total = rx + tx if rx is not None and tx is not None else None
-        records.append({"type": kind, "ip": ip, "age": elapsed(values["age"]),
+        records.append({"user": user, "type": kind, "ip": ip, "age": elapsed(values["age"]),
                         "rx": human(rx), "tx": human(tx),
                         "total": human(total), "count": values["count"]})
     return records
@@ -216,19 +246,31 @@ def xray_rows():
         return [], False
     # Bound CPU and memory: inspect last 4,000 lines only.
     lines = run("tail", "-n", "4000", str(path), timeout=6)
-    users = collections.defaultdict(lambda: {"last": "N/A", "hits": 0})
+    now = dt.datetime.now()
+    users = {}
     for line in lines.splitlines():
         if "accepted" not in line.lower():
             continue
         user = re.search(r"\bemail:\s*(\S+)", line)
         origin = re.search(r"\bfrom\s+(\[[\da-fA-F:]+\]|[\d.]+):\d+", line)
+        stamp = re.search(r"\b(\d{4})[-/](\d\d)[-/](\d\d)[ T](\d\d):(\d\d)", line)
         if user and origin:
             key = (user.group(1), origin.group(1).strip("[]"))
-            users[key]["hits"] += 1
-            timestamp = re.search(r"\b(\d{4}[-/]\d\d[-/]\d\d[ T]\d\d:\d\d)", line)
-            if timestamp:
-                users[key]["last"] = timestamp.group(1)[-11:]
-    return [{"user": u, "ip": ip, **data} for (u, ip), data in sorted(users.items())], True
+            entry = users.setdefault(key, {"last": "N/A", "hits": 0, "when": None})
+            entry["hits"] += 1
+            if stamp:
+                when = dt.datetime(int(stamp.group(1)), int(stamp.group(2)),
+                                   int(stamp.group(3)), int(stamp.group(4)),
+                                   int(stamp.group(5)))
+                if entry["when"] is None or when > entry["when"]:
+                    entry["when"] = when
+                    entry["last"] = when.strftime("%H:%M")
+    out = []
+    for (u, ip), data in users.items():
+        online = data["when"] is not None and (now - data["when"]) <= dt.timedelta(minutes=5)
+        out.append({"user": u, "ip": ip, "last": data["last"],
+                    "hits": data["hits"], "online": online})
+    return out, True
 
 
 def count_users(path):
@@ -273,19 +315,20 @@ def view_ssh():
     entries = ssh_rows()
     info = [
         f"OpenSSH: {service('ssh')}    Dropbear: {service('dropbear')}",
-        f"Distinct socket peers: {len(entries)}",
+        f"People online now: {len(entries)}",
     ]
     if INNER >= 76:
-        cols = ["SERVICE", "REMOTE IP", "AGE~", "RX~", "TX~", "TOTAL~"]
-        widths = [10, 24, 8, 9, 9, 10]
-        rows = [[e["type"], e["ip"], e["age"], e["rx"], e["tx"], e["total"]] for e in entries]
+        cols = ["USERNAME", "SERVICE", "REMOTE IP", "AGE~", "RX~", "TX~", "TOTAL~"]
+        widths = [15, 10, 20, 8, 9, 9, 10]
+        rows = [[e["user"], e["type"], e["ip"], e["age"], e["rx"], e["tx"], e["total"]] for e in entries]
     else:
-        cols = ["REMOTE IP", "AGE~", "TOTAL~"]
-        widths = [max(14, INNER - 24), 8, 12]
-        rows = [[e["ip"], e["age"], e["total"]] for e in entries]
-    box("SSH / DROPBEAR · CURRENT SOCKETS",
+        cols = ["USER / IP", "AGE~", "TOTAL~"]
+        widths = [max(20, INNER - 24), 8, 12]
+        rows = [[f"{e['user']}  {e['ip']}", e["age"], e["total"]] for e in entries]
+    box("SSH / DROPBEAR \u00b7 CURRENT SOCKETS",
         info + [""] + table(cols, rows, widths)
-        + ["", "AGE~ = owning process age (estimate).",
+        + ["", "USERNAME = the account logged in on that connection.",
+           "AGE~ = owning process age (estimate).",
            "RX~/TX~ = socket TCP counters, if available.",
            "TOTAL~ = current TCP connections only; NOT account quota.",
            "WS-proxied peers may appear as localhost."], Fore.GREEN)
@@ -293,33 +336,128 @@ def view_ssh():
 
 def view_xray():
     entries, available = xray_rows()
+    entries = sorted(entries, key=lambda e: (not e["online"], e["user"], e["ip"]))
+    online_users = {e["user"] for e in entries if e["online"]}
     info = [f"Xray: {service('xray')}    Log: {'readable' if available else 'not available'}",
+            f"Online now (active in last 5 min): {len(online_users)} user(s)",
             f"Historical account/IP pairs in sampled logs: {len(entries)}"]
     if INNER >= 76:
-        cols, widths = ["ACCOUNT", "IP", "LAST LOG", "TOTAL"], [21, 24, 15, 10]
-        rows = [[e["user"], e["ip"], e["last"], "N/A"] for e in entries]
+        cols, widths = ["ACCOUNT", "IP", "STATUS", "LAST LOG"], [21, 22, 11, 12]
+        rows = [[e["user"], e["ip"], "\u25cf ONLINE" if e["online"] else "history", e["last"]] for e in entries]
     else:
-        cols, widths = ["ACCOUNT", "IP", "TOTAL"], [max(11, INNER // 3), max(12, INNER // 2), 8]
-        rows = [[e["user"], e["ip"], "N/A"] for e in entries]
-    box("XRAY · VMESS / VLESS / TROJAN",
+        cols, widths = ["ACCOUNT", "IP", "STATUS"], [max(11, INNER // 3), max(12, INNER // 2), 11]
+        rows = [[e["user"], e["ip"], "\u25cf ONLINE" if e["online"] else "history"] for e in entries]
+    box("XRAY \u00b7 VMESS / VLESS / TROJAN",
         info + [""] + table(cols, rows, widths)
-        + ["", "Log IPs are HISTORICAL, not currently online.",
-           "Session uptime and per-IP bytes: N/A until instrumented.",
-           "No logging configuration was changed."], Fore.MAGENTA)
+        + ["", "\u25cf ONLINE = this account connected within the last 5 minutes.",
+           "Rows marked 'history' are past connections, not current ones.",
+           "Session uptime and per-IP bytes: N/A until instrumented."], Fore.MAGENTA)
+
+
+HY_STATS_SECRET = Path("/usr/local/afterlifevpn/hysteria-stats.secret")
+HY_STATS_URL = "http://127.0.0.1:9999"
+
+
+def hy_stats(endpoint):
+    try:
+        secret = HY_STATS_SECRET.read_text().strip()
+    except OSError:
+        return None
+    if not secret:
+        return None
+    out = run("curl", "-fsS", "-m", "2", "-H", f"Authorization: {secret}",
+              HY_STATS_URL + endpoint, timeout=4)
+    if not out:
+        return None
+    try:
+        data = json.loads(out)
+    except ValueError:
+        return None
+    return data if isinstance(data, dict) else None
+
+
+def hy_name(raw):
+    # Stats keys are account names; never display anything after a ':'
+    # (defensive: an auth string must never leak into the monitor).
+    return str(raw).split(":", 1)[0] or "\u2014"
 
 
 def view_hysteria():
     count = count_users("/usr/local/afterlifevpn/users/hysteria_users.txt")
-    box("HYSTERIA 2 / SLOWDNS", [
+    info = [
         f"Hysteria service:  {service('hysteria-server')}",
         f"SlowDNS service:   {service('dnstt')}",
         f"Registered HY2 accounts: {count}",
-        "",
-        *table(["REMOTE IP", "UPTIME", "TOTAL"], [], [max(13, INNER - 23), 9, 10]),
-        "",
-        "Per-user IP, uptime and bandwidth: N/A.",
-        "These counters require a verified protocol-level collector.",
-    ], Fore.YELLOW)
+    ]
+    online = hy_stats("/online")
+    if online is None:
+        box("HYSTERIA 2 / SLOWDNS", info + [
+            "",
+            "Online users: the Hysteria stats API is not enabled on this",
+            "server yet, so live names are unavailable in this view.",
+            "To switch it on: Hysteria 2 menu -> Reinstall Hysteria",
+            "(or a fresh install). This monitor changed nothing.",
+        ], Fore.YELLOW)
+        return
+    traffic = hy_stats("/traffic") or {}
+    tmap = {}
+    for raw, values in traffic.items():
+        if isinstance(values, dict):
+            tmap[hy_name(raw)] = values
+    devices = {}
+    for raw, conns in online.items():
+        name = hy_name(raw)
+        devices[name] = devices.get(name, 0) + (conns if isinstance(conns, int) else 0)
+    rows = []
+    for name in sorted(devices):
+        t = tmap.get(name, {})
+        rows.append([name, str(devices[name]), human(t.get("tx")), human(t.get("rx"))])
+    info.append(f"Online now: {len(rows)} user(s), {sum(devices.values())} device(s)")
+    box("HYSTERIA 2 / SLOWDNS \u00b7 ONLINE NOW",
+        info + [""] + table(["USERNAME", "DEVICES", "UP (TX)", "DOWN (RX)"],
+                            rows, [24, 9, 12, 12])
+        + ["", "Live from the Hysteria traffic-stats API (localhost only).",
+           "UP/DOWN = traffic since the Hysteria service last started.",
+           "SlowDNS/dnstt does not report per-user sessions."], Fore.YELLOW)
+
+
+def view_wireguard():
+    out = run("wg", "show", "wg0", "dump", timeout=4)
+    lines = [line for line in out.splitlines() if line.strip()]
+    now = dt.datetime.now().timestamp()
+    rows = []
+    online = 0
+    for line in lines[1:]:
+        parts = line.split("\t")
+        if len(parts) < 7:
+            continue
+        pubkey, endpoint, handshake = parts[0], parts[2], parts[4]
+        try:
+            hs = int(handshake)
+        except ValueError:
+            hs = 0
+        age = (now - hs) if hs else None
+        is_online = age is not None and age <= 180
+        if is_online:
+            online += 1
+        ip = "\u2014"
+        if endpoint and endpoint != "(none)":
+            ip = endpoint.rsplit(":", 1)[0].strip("[]")
+        try:
+            total = human(int(parts[5]) + int(parts[6]))
+        except ValueError:
+            total = "N/A"
+        rows.append([pubkey[:12] + "\u2026", ip, elapsed(age),
+                     "\u25cf ONLINE" if is_online else "offline", total])
+    if lines:
+        info = [f"Peers configured: {len(rows)}    Online now (handshake < 3 min): {online}"]
+    else:
+        info = ["WireGuard interface wg0 not found, or no peers configured yet."]
+    box("WIREGUARD \u00b7 PEERS",
+        info + [""] + table(["PEER KEY", "ENDPOINT IP", "LAST SEEN", "STATUS", "TOTAL"],
+                            rows, [15, 20, 11, 10, 10])
+        + ["", "WireGuard peers have no account names in this script yet,",
+           "so peers are shown by public key and endpoint IP."], Fore.CYAN)
 
 
 def view_server():
@@ -356,7 +494,8 @@ VIEWS = {
     "2": ("XRAY", (view_xray,)),
     "3": ("HYSTERIA / SLOWDNS", (view_hysteria,)),
     "4": ("SERVER TRAFFIC", (view_server,)),
-    "5": ("ALL PROTOCOLS", (view_ssh, view_xray, view_hysteria, view_server)),
+    "5": ("WIREGUARD", (view_wireguard,)),
+    "6": ("ALL PROTOCOLS", (view_ssh, view_xray, view_hysteria, view_wireguard, view_server)),
 }
 
 
@@ -369,15 +508,16 @@ def main():
             "SlowDNS: {}".format(service("dnstt")),
         ])
         box("SELECT MONITORING PAGE", [
-            "1)  SSH / Dropbear          Connected IPs + TCP session stats",
-            "2)  Xray (V2Ray)           Account / IP history",
-            "3)  Hysteria + SlowDNS     Service and account overview",
+            "1)  SSH / Dropbear          Who is online: names + IPs",
+            "2)  Xray (V2Ray)           Accounts, IPs + online now",
+            "3)  Hysteria + SlowDNS     Online users (live) + accounts",
             "4)  Server-wide Traffic   Upload / download / totals",
-            "5)  View All              Separate boxed tables",
+            "5)  WireGuard              Peers + last handshake",
+            "6)  View All               Separate boxed tables",
             "0)  Return to AfterlifeVPN",
         ])
         try:
-            answer = input(color("  Select [0-5]: ", Fore.YELLOW)).strip()
+            answer = input(color("  Select [0-6]: ", Fore.YELLOW)).strip()
         except (EOFError, KeyboardInterrupt):
             return
         if answer == "0":

@@ -118,6 +118,35 @@ count_users() {
     echo $total
 }
 
+# --- Online-now counters for the dashboard (read-only, best-effort) ---
+count_online_ssh() {
+    ss -Htn state established 2>/dev/null | awk '$4 ~ /:(22|109)$/ {ip=$5; sub(/:[0-9]+$/, "", ip); print ip}' | sort -u | wc -l
+}
+count_online_xray() {
+    local log=/var/log/xray/access.log cutoff
+    [[ -r $log ]] || { echo 0; return; }
+    cutoff=$(date -d '5 minutes ago' '+%Y/%m/%d %H:%M' 2>/dev/null) || { echo 0; return; }
+    tail -n 2000 "$log" 2>/dev/null | awk -v cut="$cutoff" '
+        /accepted/ {
+            ts=""; em=""
+            if (match($0, /[0-9]{4}[-\/][0-9]{2}[-\/][0-9]{2} [0-9]{2}:[0-9]{2}/)) { ts=substr($0, RSTART, RLENGTH); gsub(/-/, "/", ts) }
+            if (match($0, /email: [^ ]+/)) { em=substr($0, RSTART+7, RLENGTH-7) }
+            if (ts >= cut && em != "") seen[em]=1
+        }
+        END { n=0; for (k in seen) n++; print n }'
+}
+count_online_wg() {
+    command -v wg >/dev/null 2>&1 || { echo 0; return; }
+    wg show wg0 latest-handshakes 2>/dev/null | awk -v now="$(date +%s)" '$2>0 && (now-$2)<=180 {n++} END {print n+0}'
+}
+count_online_hy() {
+    local secret_file=/usr/local/afterlifevpn/hysteria-stats.secret secret n
+    [[ -r $secret_file ]] || { echo 0; return; }
+    secret=$(cat "$secret_file" 2>/dev/null); [[ -n $secret ]] || { echo 0; return; }
+    n=$(curl -fsS -m 2 -H "Authorization: $secret" http://127.0.0.1:9999/online 2>/dev/null | jq -r '[keys[] | split(":")[0]] | unique | length' 2>/dev/null)
+    [[ $n =~ ^[0-9]+$ ]] && echo "$n" || echo 0
+}
+
 # Simple header for subpages
 show_header() {
     local breadcrumb=$1
@@ -156,6 +185,37 @@ show_dashboard() {
     echo -e "  $(check_service ssh) ${WHITE}SSH${NC}    $(check_service dropbear) ${WHITE}Dropbear${NC}   $(check_service squid) ${WHITE}Squid${NC}   $(check_service danted) ${WHITE}Dante${NC}"
     local user_count=$(count_users)
     echo -e "  ${WHITE}Registered Clients:${NC} ${GREEN}$user_count${NC} total across protocols"
+    local oc_ssh oc_xray oc_hy oc_wg oc_total
+    oc_ssh=$(count_online_ssh); oc_ssh=${oc_ssh//[[:space:]]/}
+    oc_xray=$(count_online_xray); oc_xray=${oc_xray//[[:space:]]/}
+    oc_hy=$(count_online_hy); oc_hy=${oc_hy//[[:space:]]/}
+    oc_wg=$(count_online_wg); oc_wg=${oc_wg//[[:space:]]/}
+    oc_total=$((oc_ssh + oc_xray + oc_hy + oc_wg))
+    # Boxed ONLINE NOW panel: 58 wide, same as the dashboard header box.
+    # All four protocols always listed; empty ones dim to a cyan dash.
+    local oc_label="$oc_total online"
+    local oc_spaces=$((56 - 14 - ${#oc_label}))
+    local oc_bar=$(printf '─%.0s' $(seq 1 56))
+    oc_row() {
+        local nm=$1 n=$2 ndots dots cval ccol ncol
+        ndots=$((48 - ${#nm}))
+        dots=$(printf '.%.0s' $(seq 1 "$ndots"))
+        if [[ $n -gt 0 ]]; then
+            cval=$(printf '%3d' "$n"); ccol=$GREEN; ncol=$WHITE
+        else
+            cval='  —'; ccol=$CYAN; ncol=$CYAN
+        fi
+        printf '%b│%b  %b%s%s%b%s%b   %b│%b\n' "$CYAN" "$NC" "$ncol" "$nm" "$dots" "$ccol" "$cval" "$NC" "$CYAN" "$NC"
+    }
+    echo -e "${CYAN}╭${oc_bar}╮${NC}"
+    printf '%b│%b  %b●%b%b ONLINE NOW' "$CYAN" "$NC" "$GREEN" "$NC" "$WHITE"
+    printf '%*s%s%b│%b\n' "$oc_spaces" '' "$oc_label" "$CYAN" "$NC"
+    printf '%b│%b%56s%b│%b\n' "$CYAN" "$NC" '' "$CYAN" "$NC"
+    oc_row SSH "$oc_ssh"
+    oc_row Xray "$oc_xray"
+    oc_row Hysteria "$oc_hy"
+    oc_row WireGuard "$oc_wg"
+    echo -e "${CYAN}╰${oc_bar}╯${NC}"
     echo -e "${CYAN}╭────────────────────────────────────────────────────────╮${NC}"
     echo -e "${CYAN}│${NC} ${WHITE}Protocol & System Management${NC}                           ${CYAN}│${NC}"
     echo -e "${CYAN}│${NC}                                                        ${CYAN}│${NC}"

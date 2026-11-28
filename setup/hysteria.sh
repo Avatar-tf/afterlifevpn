@@ -118,6 +118,14 @@ p.write_text("\n".join(out)+"\n")
 first_install() {
     write_auth
     mkdir -p /etc/hysteria /usr/local/afterlifevpn/users
+    # Traffic-stats API (localhost only) so who-is-online works; secret reused.
+    local hy_stats_secret=""
+    [[ -s /usr/local/afterlifevpn/hysteria-stats.secret ]] && hy_stats_secret=$(cat /usr/local/afterlifevpn/hysteria-stats.secret)
+    if [[ -z $hy_stats_secret ]]; then
+        hy_stats_secret=$(openssl rand -hex 16)
+        printf '%s' "$hy_stats_secret" > /usr/local/afterlifevpn/hysteria-stats.secret
+        chmod 600 /usr/local/afterlifevpn/hysteria-stats.secret
+    fi
     touch /usr/local/afterlifevpn/users/hysteria_users.txt
     wget -q -O /usr/local/bin/hysteria https://github.com/apernet/hysteria/releases/latest/download/hysteria-linux-amd64
     chmod +x /usr/local/bin/hysteria
@@ -143,6 +151,10 @@ quic:
   maxStreamReceiveWindow: 16777216
   initConnReceiveWindow: 33554432
   maxConnReceiveWindow: 33554432
+
+trafficStats:
+  listen: 127.0.0.1:9999
+  secret: $hy_stats_secret
 EOF
     cat > /etc/systemd/system/hysteria.service <<EOF
 [Unit]

@@ -363,6 +363,19 @@ systemctl is-active --quiet xray || { journalctl -u xray -n 30 --no-pager; exit 
 echo -e "\n${PURPLE}▶ [5/8]${NC} ${WHITE}Installing Hysteria 2 (port 4430)...${NC}"
 bash <(curl -fsSL https://get.hy2.sh/) || exit 1
 
+# Hysteria traffic-stats API (localhost only): lets the dashboard and the
+# User Monitor show who is online. The secret is generated once and reused.
+mkdir -p /usr/local/afterlifevpn
+HY_STATS_SECRET=""
+if [[ -s /usr/local/afterlifevpn/hysteria-stats.secret ]]; then
+    HY_STATS_SECRET=$(cat /usr/local/afterlifevpn/hysteria-stats.secret)
+fi
+if [[ -z $HY_STATS_SECRET ]]; then
+    HY_STATS_SECRET=$(openssl rand -hex 16)
+    printf '%s' "$HY_STATS_SECRET" > /usr/local/afterlifevpn/hysteria-stats.secret
+    chmod 600 /usr/local/afterlifevpn/hysteria-stats.secret
+fi
+
 mkdir -p /etc/hysteria
 cat > /etc/hysteria/config.yaml <<EOF
 listen: :4430
@@ -380,6 +393,10 @@ masquerade:
   proxy:
     url: https://www.microsoft.com
     rewriteHost: true
+
+trafficStats:
+  listen: 127.0.0.1:9999
+  secret: $HY_STATS_SECRET
 EOF
 
 # Match the original Hysteria user manager's command-based authentication.
