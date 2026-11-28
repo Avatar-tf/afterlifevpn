@@ -53,11 +53,54 @@ ask() {
     printf -v "$_var" '%s' "$_answer"
 }
 
+# --- Typewriter effect for the welcome screen ---------------------
+# Prints its stdin one character at a time (ANSI colour codes pass
+# through instantly). Pressing any key skips to the full text. With
+# no terminal available it degrades to a normal instant print.
+type_block() {
+    local _line _char _i _esc _skip=0 _type_key _tty=0
+    # Open the terminal once, only for pacing/skip keys. If it cannot be
+    # opened (no controlling terminal), print instantly with no errors.
+    if { exec 9</dev/tty; } 2>/dev/null; then _tty=1; fi
+    while IFS= read -r _line; do
+        if [[ $_skip -eq 1 ]]; then
+            printf '%s\n' "$_line"
+            continue
+        fi
+        _i=0
+        while [[ $_i -lt ${#_line} ]]; do
+            _char="${_line:_i:1}"
+            if [[ $_char == $'\033' ]]; then
+                _esc="$_char"
+                ((_i++))
+                while [[ $_i -lt ${#_line} ]]; do
+                    _esc+="${_line:_i:1}"
+                    ((_i++))
+                    [[ $_esc == *m ]] && break
+                done
+                printf '%s' "$_esc"
+                continue
+            fi
+            printf '%s' "$_char"
+            ((_i++))
+            if [[ $_tty -eq 1 ]] && read -s -n 1 -t 0.004 _type_key <&9 2>/dev/null; then
+                _skip=1
+                printf '%s' "${_line:_i}"
+                break
+            fi
+        done
+        printf '\n'
+    done
+    [[ $_tty -eq 1 ]] && exec 9<&-
+    return 0
+}
+
 # --- Colours for the installer screens ---------------------------
 CYAN='\033[0;36m'; PURPLE='\033[0;35m'; GREEN='\033[0;32m'
 YELLOW='\033[1;33m'; WHITE='\033[1;37m'; DIM='\033[2m'; NC='\033[0m'
 
 clear 2>/dev/null || true
+{
 echo
 echo -e "${CYAN}╔════════════════════════════════════════════════════════╗${NC}"
 echo -e "${CYAN}║${NC} ${PURPLE}🛡️ AFTERLIFE VPN SCRIPT${NC}                      ${YELLOW}INSTALLER${NC} ${CYAN}║${NC}"
@@ -81,6 +124,7 @@ echo
 echo -e "  ${CYAN}Detected system:${NC} $OS_NAME ${GREEN}✓${NC}"
 echo -e "  ${DIM}Supported systems: $SUPPORTED_SYSTEMS.${NC}"
 echo
+} | type_block
 
 DOMAIN=${1:-}
 if [[ -z "$DOMAIN" ]]; then
