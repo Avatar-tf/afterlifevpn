@@ -9,7 +9,7 @@ NC='\033[0m'
 BACKUP_DIR="/root/afterlifevpn-backup"
 BACKUP_FILE="afterlifevpn-backup-$(date +%Y%m%d-%H%M%S).tar.gz"
 
-echo -e "${GREEN}Starting AFTERLIFE VPN Backup...${NC}"
+echo -e "${GREEN}Starting AFTERLIFE VPN SCRIPT Backup...${NC}"
 
 # Create backup directory
 mkdir -p $BACKUP_DIR

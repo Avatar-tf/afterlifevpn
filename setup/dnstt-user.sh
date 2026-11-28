@@ -19,7 +19,7 @@ pause() { read -r -p "  Press Enter to continue..." _ || true; }
 header() {
   clear
   echo -e "$CYAN════════════════════════════════════════════════════════════$NC"
-  echo -e "  $WHITE AFTERLIFE VPN — DNS FEATURES / DNSTT$NC"
+  echo -e "  $WHITE AFTERLIFE VPN SCRIPT — DNS FEATURES / DNSTT$NC"
   echo -e "$CYAN════════════════════════════════════════════════════════════$NC\n"
 }
 load_config() {

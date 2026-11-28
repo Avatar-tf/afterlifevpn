@@ -123,7 +123,7 @@ show_header() {
     local breadcrumb=$1
     clear
     echo -e "${CYAN}╔════════════════════════════════════════════════════════╗${NC}"
-    echo -e "${CYAN}║${NC} ${PURPLE}🛡️ AFTERLIFE VPN${NC}                 ${YELLOW}${DOMAIN:-$PUBLIC_IP}${NC} ${CYAN}║${NC}"
+    echo -e "${CYAN}║${NC} ${PURPLE}🛡️ AFTERLIFE VPN SCRIPT${NC}          ${YELLOW}${DOMAIN:-$PUBLIC_IP}${NC} ${CYAN}║${NC}"
     if [[ -n "$ACTIVE_NS" ]]; then
         echo -e "${CYAN}║${NC} ${CYAN}Nameserver:${NC}                      ${GREEN}${ACTIVE_NS}${NC} ${CYAN}║${NC}"
     fi
@@ -138,7 +138,7 @@ show_dashboard() {
     clear
     get_system_info
     echo -e "${CYAN}╔════════════════════════════════════════════════════════╗${NC}"
-    echo -e "${CYAN}║${NC} ${PURPLE}🛡️ AFTERLIFE VPN${NC}                 ${YELLOW}${DOMAIN:-$PUBLIC_IP}${NC} ${CYAN}║${NC}"
+    echo -e "${CYAN}║${NC} ${PURPLE}🛡️ AFTERLIFE VPN SCRIPT${NC}          ${YELLOW}${DOMAIN:-$PUBLIC_IP}${NC} ${CYAN}║${NC}"
     if [[ -n "$ACTIVE_NS" ]]; then
         echo -e "${CYAN}║${NC} ${CYAN}Nameserver:${NC}                      ${GREEN}${ACTIVE_NS}${NC} ${CYAN}║${NC}"
     fi
@@ -254,7 +254,7 @@ create_ssh_user() {
 
     clear
     echo -e "${CYAN}════════════════════════════════════════════${NC}"
-    echo -e "         🔐 ${WHITE}AFTERLIFE VPN — SSH ACCOUNT${NC}"
+    echo -e "         🔐 ${WHITE}AFTERLIFE VPN SCRIPT — SSH ACCOUNT${NC}"
     echo -e "${CYAN}════════════════════════════════════════════${NC}"
     echo -e " 👤 ${WHITE}ACCOUNT${NC}"
     echo -e "   Username    : ${GREEN}$username${NC}"
@@ -425,7 +425,7 @@ edit_ssh_banner() {
         1) nano /etc/issue.net; systemctl restart dropbear ssh; ;;
         2) cat > /etc/issue.net <<'EOF'
 ═══════════════════════════════════════
-        AFTERLIFE VPN Server
+         AFTERLIFE VPN SCRIPT
 ═══════════════════════════════════════
 EOF
            systemctl restart dropbear ssh; ;;
@@ -441,7 +441,7 @@ menu_xray() {
         clear
         local SERVER_HOST="${DOMAIN:-$PUBLIC_IP}"
         echo -e "${CYAN}╔════════════════════════════════════════════════════════╗${NC}"
-        printf "${CYAN}║ ${WHITE}AFTERLIFE VPN                                    ${YELLOW}%-17s${CYAN} ║\n${NC}" "$SERVER_HOST"
+        printf "${CYAN}║ ${WHITE}AFTERLIFE VPN SCRIPT                             ${YELLOW}%-17s${CYAN} ║\n${NC}" "$SERVER_HOST"
         echo -e "${CYAN}╠────────────────────────────────────────────────────────╣${NC}"
         echo -e "${CYAN}║ ${YELLOW}› Main › Xray${CYAN}                                          ║${NC}"
         echo -e "${CYAN}╚════════════════════════════════════════════════════════╝${NC}"
@@ -552,7 +552,7 @@ menu_hysteria() {
         clear
         local SERVER_HOST="${DOMAIN:-$PUBLIC_IP}"
         echo -e "${CYAN}╔════════════════════════════════════════════════════════╗${NC}"
-        printf "${CYAN}║ ${WHITE}AFTERLIFE VPN                                    ${YELLOW}%-17s${CYAN} ║\n${NC}" "$SERVER_HOST"
+        printf "${CYAN}║ ${WHITE}AFTERLIFE VPN SCRIPT                             ${YELLOW}%-17s${CYAN} ║\n${NC}" "$SERVER_HOST"
         echo -e "${CYAN}╠────────────────────────────────────────────────────────╣${NC}"
         echo -e "${CYAN}║ ${YELLOW}› Main › Hysteria 2${CYAN}                                      ║${NC}"
         echo -e "${CYAN}╚════════════════════════════════════════════════════════╝${NC}"
@@ -771,7 +771,7 @@ menu_port53() {
         modprobe xt_u32 2>/dev/null
         clear
         echo -e "${CYAN}╔════════════════════════════════════════════════════════╗${NC}"
-        printf "${CYAN}║ ${WHITE}AFTERLIFE VPN                                    ${YELLOW}%-17s${CYAN} ║\n${NC}" "${DOMAIN:-$(hostname)}"
+        printf "${CYAN}║ ${WHITE}AFTERLIFE VPN SCRIPT                             ${YELLOW}%-17s${CYAN} ║\n${NC}" "${DOMAIN:-$(hostname)}"
         echo -e "${CYAN}╠────────────────────────────────────────────────────────╣${NC}"
         echo -e "${CYAN}║ ${YELLOW}› Advanced Routing › Port 53 Demultiplexer${CYAN}             ║${NC}"
         echo -e "${CYAN}╚════════════════════════════════════════════════════════╝${NC}"
@@ -1090,7 +1090,7 @@ full_diagnostics() {
     clear
     get_system_info
     echo -e "${CYAN}╔════════════════════════════════════════════════════════╗${NC}"
-    echo -e "${CYAN}║${NC} ${PURPLE}🛡️ AFTERLIFE VPN Diagnostics                     ${CYAN}║${NC}"
+    echo -e "${CYAN}║${NC} ${PURPLE}🛡️ AFTERLIFE VPN SCRIPT Diagnostics              ${CYAN}║${NC}"
     echo -e "${CYAN}╚════════════════════════════════════════════════════════╝${NC}"
     for srv in nginx xray dropbear hysteria dnstt udp-custom; do
         if systemctl is-active --quiet "$srv" 2>/dev/null; then
@@ -1126,7 +1126,7 @@ while true; do
         M|m) run_user_monitor ;;
         U|u) update_script ;;
         V|v) full_diagnostics ;;
-        X|x) clear; echo -e "${CYAN}Thank you for using AFTERLIFE VPN!${NC}"; exit 0 ;;
+        X|x) clear; echo -e "${CYAN}Thank you for using AFTERLIFE VPN SCRIPT!${NC}"; exit 0 ;;
         *) ;;
     esac
 done

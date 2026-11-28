@@ -48,7 +48,7 @@ create_ssh_user() {
 
     clear
     echo -e "${CYAN}════════════════════════════════════════════${NC}"
-    echo -e "         🔐 ${WHITE}AFTERLIFE VPN — SSH ACCOUNT${NC}"
+    echo -e "         🔐 ${WHITE}AFTERLIFE VPN SCRIPT — SSH ACCOUNT${NC}"
     echo -e "${CYAN}════════════════════════════════════════════${NC}"
     echo -e " 👤 ${WHITE}ACCOUNT${NC}"
     echo -e "   Username    : ${GREEN}$username${NC}"

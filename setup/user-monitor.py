@@ -263,7 +263,7 @@ def screen():
 
 def header(label):
     screen()
-    print(color("  AFTERLIFE VPN  /  USER MONITOR", Fore.CYAN + Style.BRIGHT))
+    print(color("  AFTERLIFE VPN SCRIPT  /  USER MONITOR", Fore.CYAN + Style.BRIGHT))
     print(color("  " + label.upper(), Fore.WHITE + Style.BRIGHT))
     print(color("  Monitor-only  |  No blocking  |  No config changes", Fore.GREEN))
     print()

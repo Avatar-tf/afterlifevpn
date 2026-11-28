@@ -1,6 +1,6 @@
 #!/bin/bash
 # ==========================================================
-# AFTERLIFE VPN - ULTIMATE MASTER INSTALLATION SCRIPT (Fixed)
+# AFTERLIFE VPN SCRIPT - ULTIMATE MASTER INSTALLATION SCRIPT
 # ==========================================================
 # Interactive installer. You only need two things ready:
 #   1) A domain pointed to this server (for example on Cloudflare)
@@ -13,7 +13,7 @@
 # --- Must run as root -------------------------------------------
 if [[ $EUID -ne 0 ]]; then
    if [[ -f "$0" ]] && command -v sudo >/dev/null 2>&1; then
-       echo "AFTERLIFE VPN needs root. Re-running with sudo..."
+       echo "AFTERLIFE VPN SCRIPT needs root. Re-running with sudo..."
        exec sudo bash "$0" "$@"
    fi
    echo -e "\033[0;31mError: This script must be run as root.\033[0m"
@@ -36,7 +36,7 @@ case "$OS_ID:$OS_VERSION" in
     ubuntu:20.04|ubuntu:22.04|ubuntu:24.04|debian:12|debian:13) ;;
     *)
         echo -e "\033[0;31mError: Unsupported operating system: $OS_NAME\033[0m"
-        echo "AFTERLIFE VPN runs on: $SUPPORTED_SYSTEMS."
+        echo "AFTERLIFE VPN SCRIPT runs on: $SUPPORTED_SYSTEMS."
         exit 1
         ;;
 esac
@@ -53,28 +53,34 @@ ask() {
     printf -v "$_var" '%s' "$_answer"
 }
 
+# --- Colours for the installer screens ---------------------------
+CYAN='\033[0;36m'; PURPLE='\033[0;35m'; GREEN='\033[0;32m'
+YELLOW='\033[1;33m'; WHITE='\033[1;37m'; DIM='\033[2m'; NC='\033[0m'
+
 clear 2>/dev/null || true
-printf '\n=====================================\n'
-printf '    WELCOME TO AFTERLIFE VPN\n'
-printf '=====================================\n'
-cat <<'GUIDE'
-This installer sets up your VPN server automatically.
-You will only be asked TWO things:
-
-  1) Your domain - the address you pointed to THIS server
-     (for example, on Cloudflare: an A record to this server's
-     IP. Keep it "DNS only" / grey cloud while installing, so
-     the free SSL certificate can be issued.)
-  2) Your SlowDNS nameserver - OPTIONAL. Press Enter to skip
-     and set it up later from the dashboard.
-
-Everything else (packages, SSL, Xray, Hysteria2, WireGuard and
-the dashboard) is installed for you. Answer the two questions,
-then sit back.
-GUIDE
-
-echo "Detected system: $OS_NAME"
-echo "Supported systems: $SUPPORTED_SYSTEMS."
+echo
+echo -e "${CYAN}╔════════════════════════════════════════════════════════╗${NC}"
+echo -e "${CYAN}║${NC} ${PURPLE}🛡️ AFTERLIFE VPN SCRIPT${NC}                      ${YELLOW}INSTALLER${NC} ${CYAN}║${NC}"
+echo -e "${CYAN}╠────────────────────────────────────────────────────────╣${NC}"
+echo -e "${CYAN}║${NC} ${WHITE}Welcome — your VPN server, installed automatically${NC}     ${CYAN}║${NC}"
+echo -e "${CYAN}╚════════════════════════════════════════════════════════╝${NC}"
+echo -e "  This installer sets up your VPN server automatically."
+echo -e "  You will only be asked ${WHITE}TWO${NC} things:"
+echo
+echo -e "  ${GREEN}1)${NC} ${WHITE}Your domain${NC} - the address you pointed to THIS server"
+echo -e "     ${DIM}(for example, on Cloudflare: an A record to this server's"
+echo -e "     IP. Keep it \"DNS only\" / grey cloud while installing, so"
+echo -e "     the free SSL certificate can be issued.)${NC}"
+echo -e "  ${GREEN}2)${NC} ${WHITE}Your SlowDNS nameserver${NC} - OPTIONAL. Press Enter to skip"
+echo -e "     ${DIM}and set it up later from the dashboard.${NC}"
+echo
+echo -e "  ${DIM}Everything else (packages, SSL, Xray, Hysteria2, WireGuard and"
+echo -e "  the dashboard) is installed for you. Answer the two questions,"
+echo -e "  then sit back.${NC}"
+echo
+echo -e "  ${CYAN}Detected system:${NC} $OS_NAME ${GREEN}✓${NC}"
+echo -e "  ${DIM}Supported systems: $SUPPORTED_SYSTEMS.${NC}"
+echo
 
 DOMAIN=${1:-}
 if [[ -z "$DOMAIN" ]]; then
@@ -119,14 +125,17 @@ if [[ -n "$PUBLIC_IP" ]]; then
 fi
 
 echo
-echo "Ready to install:"
-echo "  Domain:             $DOMAIN"
-echo "  SlowDNS nameserver: ${NS_HOST:-<skipped - can be set later in the dashboard>}"
-echo "  System:             $OS_NAME"
-echo "  Server public IP:   ${PUBLIC_IP:-<unknown>}"
+echo -e "${CYAN}╭────────────────────────────────────────────────────────╮${NC}"
+echo -e "${CYAN}│${NC} ${WHITE}📋 Installation Summary${NC}                                ${CYAN}│${NC}"
+echo -e "${CYAN}╰────────────────────────────────────────────────────────╯${NC}"
+echo -e "  ${WHITE}Domain:${NC}             ${GREEN}$DOMAIN${NC}"
+echo -e "  ${WHITE}SlowDNS nameserver:${NC} ${NS_HOST:-<skipped - can be set later in the dashboard>}"
+echo -e "  ${WHITE}System:${NC}             $OS_NAME"
+echo -e "  ${WHITE}Server public IP:${NC}   ${PUBLIC_IP:-<unknown>}"
+echo
 ask "Press Enter to start, or Ctrl+C to cancel: " _START
 
-echo -e "\e[1;33m[1/8] Updating System & Installing Dependencies...\e[0m"
+echo -e "\n${PURPLE}▶ [1/8]${NC} ${WHITE}Updating System & Installing Dependencies...${NC}"
 apt-get update -y || exit 1
 apt-get install -y curl wget jq uuid-runtime qrencode apache2-utils dropbear squid dante-server python3 nginx socat cron wireguard iptables-persistent net-tools git golang-go || exit 1
 # Optional Colorama package. The monitor falls back to ANSI colors if unavailable.
@@ -142,7 +151,7 @@ if [[ -n "$NS_HOST" ]]; then
 fi
 echo "8880" > /usr/local/afterlifevpn/ws-port.conf
 
-echo -e "\e[1;33m[2/8] Generating SSL Certificates...\e[0m"
+echo -e "\n${PURPLE}▶ [2/8]${NC} ${WHITE}Generating SSL Certificates...${NC}"
 curl -fsSL https://get.acme.sh | sh || exit 1
 /root/.acme.sh/acme.sh --set-default-ca --server letsencrypt || exit 1
 systemctl stop nginx 2>/dev/null || true
@@ -157,7 +166,7 @@ openssl x509 -in /etc/afterlifevpn/cert/fullchain.crt -noout -checkend 86400 >/d
 chmod 600 /etc/afterlifevpn/cert/private.key
 chmod 644 /etc/afterlifevpn/cert/fullchain.crt
 
-echo -e "\e[1;33m[3/8] Configuring Nginx Reverse Proxy (Improved)...\e[0m"
+echo -e "\n${PURPLE}▶ [3/8]${NC} ${WHITE}Configuring Nginx Reverse Proxy (Improved)...${NC}"
 
 cat > /etc/nginx/sites-available/afterlifevpn << 'EOF'
 map $http_upgrade $connection_upgrade {
@@ -266,7 +275,7 @@ rm -f /etc/nginx/sites-enabled/default
 nginx -t && systemctl restart nginx
 systemctl enable nginx
 
-echo -e "\e[1;33m[4/8] Installing Xray (VMess, VLess, Trojan, Reality, SS2022)...\e[0m"
+echo -e "\n${PURPLE}▶ [4/8]${NC} ${WHITE}Installing Xray (VMess, VLess, Trojan, Reality, SS2022)...${NC}"
 XRAY_INSTALLER=$(mktemp)
 curl -fsSL https://github.com/XTLS/Xray-install/raw/main/install-release.sh -o "$XRAY_INSTALLER" || exit 1
 bash "$XRAY_INSTALLER" install || exit 1
@@ -351,7 +360,7 @@ systemctl restart xray || { journalctl -u xray -n 30 --no-pager; exit 1; }
 systemctl enable xray
 systemctl is-active --quiet xray || { journalctl -u xray -n 30 --no-pager; exit 1; }
 
-echo -e "\e[1;33m[5/8] Installing Hysteria 2 (port 4430)...\e[0m"
+echo -e "\n${PURPLE}▶ [5/8]${NC} ${WHITE}Installing Hysteria 2 (port 4430)...${NC}"
 bash <(curl -fsSL https://get.hy2.sh/) || exit 1
 
 mkdir -p /etc/hysteria
@@ -417,7 +426,7 @@ systemctl enable hysteria-server.service
 systemctl restart hysteria-server.service || { journalctl -u hysteria-server -n 25 --no-pager; exit 1; }
 systemctl is-active --quiet hysteria-server || { journalctl -u hysteria-server -n 25 --no-pager; exit 1; }
 
-echo -e "\e[1;33m[6/8] Configuring Dropbear, BadVPN, WireGuard & Ports...\e[0m"
+echo -e "\n${PURPLE}▶ [6/8]${NC} ${WHITE}Configuring Dropbear, BadVPN, WireGuard & Ports...${NC}"
 touch /etc/default/dropbear
 if grep -q '^DROPBEAR_PORT=' /etc/default/dropbear; then
     sed -i 's/^DROPBEAR_PORT=.*/DROPBEAR_PORT=109/' /etc/default/dropbear
@@ -431,7 +440,7 @@ grep -q "/bin/false" /etc/shells || echo "/bin/false" >> /etc/shells
 if [[ ! -s /etc/issue.net ]] || grep -Eq '^(Ubuntu|Debian)( |$)' /etc/issue.net; then
     cat > /etc/issue.net <<'BANNER'
 =======================================
-           AFTERLIFE VPN
+         AFTERLIFE VPN SCRIPT
 =======================================
 Authorized users only.
 BANNER
@@ -483,7 +492,7 @@ systemctl start wg-quick@wg0
 # UDP 53 forwarding is exclusively managed by Option 11.
 netfilter-persistent save 2>/dev/null || true
 
-echo -e "\e[1;33m[7/8] Downloading and validating the complete AFTERLIFE repository...\e[0m"
+echo -e "\n${PURPLE}▶ [7/8]${NC} ${WHITE}Downloading and validating the complete AFTERLIFE repository...${NC}"
 INSTALL_SOURCE_TMP=$(mktemp -d /tmp/afterlife-install.XXXXXX) || exit 1
 INSTALL_ARCHIVE="$INSTALL_SOURCE_TMP/afterlifevpn-main.tar.gz"
 SOURCE_DIR="$INSTALL_SOURCE_TMP/source"
@@ -578,7 +587,7 @@ if [[ -n "$NS_HOST" ]]; then
     systemctl is-active --quiet dnstt || { echo "SlowDNS service failed to start"; exit 1; }
 fi
 
-echo -e "\e[1;33m[8/8] Finalizing Setup & Automation...\e[0m"
+echo -e "\n${PURPLE}▶ [8/8]${NC} ${WHITE}Finalizing Setup & Automation...${NC}"
 ln -sf /usr/local/afterlifevpn/menu/menu.sh /usr/bin/menu
 ln -sf /usr/local/afterlifevpn/menu/menu.sh /usr/bin/afterlife
 
@@ -586,16 +595,19 @@ if ! crontab -l 2>/dev/null | grep -q "user-expire.sh"; then
     (crontab -l 2>/dev/null; echo "0 0 * * * bash /usr/local/afterlifevpn/setup/user-expire.sh") | crontab -
 fi
 
-echo -e "\n\e[0;32m\u2713 AFTERLIFE VPN Installation Complete!\e[0m"
-echo "-----------------------------------------------"
-echo "  Domain:  $DOMAIN"
-if [[ -n "$NS_HOST" ]]; then echo "  SlowDNS: $NS_HOST"; fi
-echo "  Server:  ${PUBLIC_IP:-}"
 echo
-echo "Next steps:"
-echo "  1) Type 'menu' (or 'afterlife') to open the dashboard."
-echo "  2) Create your first user from the dashboard menus"
-echo "     (Hysteria, Xray and SSH users are all managed there)."
-echo "  3) Hysteria2 runs on UDP port 4430 by default."
-echo "     Port 53 modes (SlowDNS sharing) are in the dashboard: Option 11."
-echo -e "\e[1;37mType 'menu' or 'afterlife' to launch the dashboard.\e[0m"
+echo -e "${CYAN}╔════════════════════════════════════════════════════════╗${NC}"
+echo -e "${CYAN}║${NC} ${GREEN}✓${NC} ${WHITE}AFTERLIFE VPN SCRIPT — Installation Complete!${NC}        ${CYAN}║${NC}"
+echo -e "${CYAN}╚════════════════════════════════════════════════════════╝${NC}"
+echo -e "  ${WHITE}Domain:${NC}  ${GREEN}$DOMAIN${NC}"
+if [[ -n "$NS_HOST" ]]; then echo -e "  ${WHITE}SlowDNS:${NC} $NS_HOST"; fi
+echo -e "  ${WHITE}Server:${NC}  ${PUBLIC_IP:-}"
+echo
+echo -e "  ${WHITE}Next steps:${NC}"
+echo -e "  ${GREEN}1)${NC} Type ${WHITE}'menu'${NC} (or ${WHITE}'afterlife'${NC}) to open the dashboard."
+echo -e "  ${GREEN}2)${NC} Create your first user from the dashboard menus"
+echo -e "     (Hysteria, Xray and SSH users are all managed there)."
+echo -e "  ${GREEN}3)${NC} Hysteria2 runs on UDP port 4430 by default."
+echo -e "     Port 53 modes (SlowDNS sharing) are in the dashboard: Option 11."
+echo
+echo -e "  ${GREEN}Type 'menu' or 'afterlife' to launch the dashboard.${NC}"

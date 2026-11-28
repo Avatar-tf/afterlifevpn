@@ -8,7 +8,7 @@ NC='\033[0m'
 
 BACKUP_DIR="/root/afterlifevpn-backup"
 
-echo -e "${YELLOW}AFTERLIFE VPN Restore${NC}"
+echo -e "${YELLOW}AFTERLIFE VPN SCRIPT Restore${NC}"
 echo ""
 
 # List available backups

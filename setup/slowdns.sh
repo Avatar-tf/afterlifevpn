@@ -273,7 +273,7 @@ check_ns_hint() {
 # ----------------- Execution -----------------
 clear
 echo -e "${CYAN}╔════════════════════════════════════════════════════════╗${NC}"
-echo -e "${CYAN}║${NC} ${GREEN}AFTERLIFE VPN — SlowDNS (dnstt) Setup${NC}                ${CYAN}║${NC}"
+echo -e "${CYAN}║${NC} ${GREEN}AFTERLIFE VPN SCRIPT — SlowDNS (dnstt) Setup${NC}         ${CYAN}║${NC}"
 echo -e "${CYAN}╚════════════════════════════════════════════════════════╝${NC}"
 echo ""
 
