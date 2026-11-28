@@ -123,7 +123,7 @@ show_header() {
     local breadcrumb=$1
     clear
     echo -e "${CYAN}╔════════════════════════════════════════════════════════╗${NC}"
-    echo -e "${CYAN}║${NC} ${PURPLE}AFTERLIFE VPN${NC}                    ${YELLOW}${DOMAIN:-$PUBLIC_IP}${NC} ${CYAN}║${NC}"
+    echo -e "${CYAN}║${NC} ${PURPLE}🛡️ AFTERLIFE VPN${NC}                 ${YELLOW}${DOMAIN:-$PUBLIC_IP}${NC} ${CYAN}║${NC}"
     if [[ -n "$ACTIVE_NS" ]]; then
         echo -e "${CYAN}║${NC} ${CYAN}Nameserver:${NC}                      ${GREEN}${ACTIVE_NS}${NC} ${CYAN}║${NC}"
     fi
@@ -138,7 +138,7 @@ show_dashboard() {
     clear
     get_system_info
     echo -e "${CYAN}╔════════════════════════════════════════════════════════╗${NC}"
-    echo -e "${CYAN}║${NC} ${PURPLE}AFTERLIFE VPN${NC}                    ${YELLOW}${DOMAIN:-$PUBLIC_IP}${NC} ${CYAN}║${NC}"
+    echo -e "${CYAN}║${NC} ${PURPLE}🛡️ AFTERLIFE VPN${NC}                 ${YELLOW}${DOMAIN:-$PUBLIC_IP}${NC} ${CYAN}║${NC}"
     if [[ -n "$ACTIVE_NS" ]]; then
         echo -e "${CYAN}║${NC} ${CYAN}Nameserver:${NC}                      ${GREEN}${ACTIVE_NS}${NC} ${CYAN}║${NC}"
     fi
@@ -159,16 +159,16 @@ show_dashboard() {
     echo -e "${CYAN}╭────────────────────────────────────────────────────────╮${NC}"
     echo -e "${CYAN}│${NC} ${WHITE}Protocol & System Management${NC}                           ${CYAN}│${NC}"
     echo -e "${CYAN}│${NC}                                                        ${CYAN}│${NC}"
-    echo -e "${CYAN}│${NC}  ${GREEN}1)${NC} SSH & Dropbear             ${GREEN}6)${NC} Subscriptions          ${CYAN}│${NC}"
-    echo -e "${CYAN}│${NC}  ${GREEN}2)${NC} Xray Core Protocols        ${GREEN}7)${NC} TCP BBR Booster        ${CYAN}│${NC}"
-    echo -e "${CYAN}│${NC}  ${GREEN}3)${NC} Hysteria 2 (QUIC)          ${GREEN}8)${NC} Settings & Logs        ${CYAN}│${NC}"
-    echo -e "${CYAN}│${NC}  ${GREEN}4)${NC} WireGuard VPN              ${GREEN}9)${NC} Bot & Backup           ${CYAN}│${NC}"
-    echo -e "${CYAN}│${NC}  ${GREEN}5)${NC} L2TP / IPsec VPN        ${GREEN}10)${NC} Domain & Cert            ${CYAN}│${NC}"
-    echo -e "${CYAN}│${NC} ${GREEN}11)${NC} Port 53 Toggle (SlowDNS / Hysteria)                 ${CYAN}│${NC}"
-    echo -e "${CYAN}│${NC} ${GREEN}12)${NC} DNS Features (DNSTT Account Management)              ${CYAN}│${NC}"
+    echo -e "${CYAN}│${NC}  ${GREEN}1)${NC} 🔐 SSH & Dropbear          ${GREEN}6)${NC} 🎟️ Subscriptions       ${CYAN}│${NC}"
+    echo -e "${CYAN}│${NC}  ${GREEN}2)${NC} ⚡ Xray Core Protocols     ${GREEN}7)${NC} 🏎️ TCP BBR Booster     ${CYAN}│${NC}"
+    echo -e "${CYAN}│${NC}  ${GREEN}3)${NC} 🚀 Hysteria 2 (QUIC)       ${GREEN}8)${NC} 🧰 Settings & Logs     ${CYAN}│${NC}"
+    echo -e "${CYAN}│${NC}  ${GREEN}4)${NC} 🛡️ WireGuard VPN           ${GREEN}9)${NC} 💾 Bot & Backup        ${CYAN}│${NC}"
+    echo -e "${CYAN}│${NC}  ${GREEN}5)${NC} 🔗 L2TP / IPsec VPN     ${GREEN}10)${NC} 🌍 Domain & Cert         ${CYAN}│${NC}"
+    echo -e "${CYAN}│${NC} ${GREEN}11)${NC} 🔀 Port 53 Toggle (SlowDNS / Hysteria)              ${CYAN}│${NC}"
+    echo -e "${CYAN}│${NC} ${GREEN}12)${NC} 📡 DNS Features (DNSTT Account Management)           ${CYAN}│${NC}"
     echo -e "${CYAN}╰────────────────────────────────────────────────────────╯${NC}"
-    echo -e "  ${YELLOW}M)${NC} User Monitor (Read Only)"
-    echo -e "  ${YELLOW}U)${NC} Update AFTERLIFE   ${YELLOW}V)${NC} Full Diagnostics   ${YELLOW}X)${NC} Exit"
+    echo -e "  ${YELLOW}M)${NC} 👁️ User Monitor (Read Only)"
+    echo -e "  ${YELLOW}U)${NC} 🔄 Update AFTERLIFE   ${YELLOW}V)${NC} 🩺 Full Diagnostics   ${YELLOW}X)${NC} 🚪 Exit"
     echo ""
 }
 
@@ -178,16 +178,16 @@ show_dashboard() {
 menu_ssh() {
     while true; do
         show_header "› SSH › Management"
-        echo -e "  ${GREEN}1)${NC} Create SSH Account"
-        echo -e "  ${GREEN}2)${NC} Delete SSH Account"
-        echo -e "  ${GREEN}3)${NC} Extend SSH Account"
-        echo -e "  ${GREEN}4)${NC} List All SSH Users"
-        echo -e "  ${GREEN}5)${NC} Check User Login"
-        echo -e "  ${GREEN}6)${NC} Change Dropbear Port"
-        echo -e "  ${GREEN}7)${NC} Change SSH WebSocket Port"
-        echo -e "  ${GREEN}8)${NC} Monitor Active Connections"
-        echo -e "  ${GREEN}9)${NC} Edit SSH Banner"
-        echo -e "  ${YELLOW}0)${NC} Back to Main Menu"
+        echo -e "  ${GREEN}1)${NC} ➕ Create SSH Account"
+        echo -e "  ${GREEN}2)${NC} 🗑️ Delete SSH Account"
+        echo -e "  ${GREEN}3)${NC} ⏳ Extend SSH Account"
+        echo -e "  ${GREEN}4)${NC} 📋 List All SSH Users"
+        echo -e "  ${GREEN}5)${NC} 🔍 Check User Login"
+        echo -e "  ${GREEN}6)${NC} 🔌 Change Dropbear Port"
+        echo -e "  ${GREEN}7)${NC} 🔗 Change SSH WebSocket Port"
+        echo -e "  ${GREEN}8)${NC} 📊 Monitor Active Connections"
+        echo -e "  ${GREEN}9)${NC} 🖼️ Edit SSH Banner"
+        echo -e "  ${YELLOW}0)${NC} ↩️ Back to Main Menu"
         echo ""
         read -p "  Select option: " ssh_option
         case $ssh_option in
@@ -445,13 +445,13 @@ menu_xray() {
         echo -e "${CYAN}╠────────────────────────────────────────────────────────╣${NC}"
         echo -e "${CYAN}║ ${YELLOW}› Main › Xray${CYAN}                                          ║${NC}"
         echo -e "${CYAN}╚════════════════════════════════════════════════════════╝${NC}"
-        echo -e "\n  ${GREEN}1)${NC} Create VMess Account"
-        echo -e "  ${GREEN}2)${NC} Create VLess Account"
-        echo -e "  ${GREEN}3)${NC} Create Trojan Account"
-        echo -e "  ${GREEN}4)${NC} List All Xray Users"
-        echo -e "  ${GREEN}5)${NC} Check Online Users"
-        echo -e "  ${GREEN}6)${NC} Service Status\n"
-        echo -e "  ${RED}0)${NC} Back"
+        echo -e "\n  ${GREEN}1)${NC} 🌀 Create VMess Account"
+        echo -e "  ${GREEN}2)${NC} 💠 Create VLess Account"
+        echo -e "  ${GREEN}3)${NC} 🐴 Create Trojan Account"
+        echo -e "  ${GREEN}4)${NC} 📋 List All Xray Users"
+        echo -e "  ${GREEN}5)${NC} 🟢 Check Online Users"
+        echo -e "  ${GREEN}6)${NC} 📊 Service Status\n"
+        echo -e "  ${RED}0)${NC} ↩️ Back"
         echo -e ""
         read -p "  Select Option: " sub_opt
         case $sub_opt in
@@ -556,11 +556,11 @@ menu_hysteria() {
         echo -e "${CYAN}╠────────────────────────────────────────────────────────╣${NC}"
         echo -e "${CYAN}║ ${YELLOW}› Main › Hysteria 2${CYAN}                                      ║${NC}"
         echo -e "${CYAN}╚════════════════════════════════════════════════════════╝${NC}"
-        echo -e "\n    ${GREEN}1)${NC}  Manage Users (Add / Delete / List)"
-        echo -e "    ${GREEN}2)${NC}  Reinstall Hysteria"
-        echo -e "    ${GREEN}3)${NC}  Service Status"
-        echo -e "    ${GREEN}4)${NC}  Restart Hysteria\n"
-        echo -e "  ${RED}0)${NC} Back\n"
+        echo -e "\n    ${GREEN}1)${NC} 👥 Manage Users (Add / Delete / List)"
+        echo -e "    ${GREEN}2)${NC} 🔧 Reinstall Hysteria"
+        echo -e "    ${GREEN}3)${NC} 📊 Service Status"
+        echo -e "    ${GREEN}4)${NC} 🔄 Restart Hysteria\n"
+        echo -e "  ${RED}0)${NC} ↩️ Back\n"
         read -p "  Select [0-4]: " sub_opt
         case $sub_opt in
             1) bash /usr/local/afterlifevpn/setup/hysteria-user.sh ;;
@@ -781,16 +781,16 @@ menu_port53() {
         echo -e "  Hysteria     : bind ${YELLOW}$(p53_hy_listen)${NC} | obfs: $(p53_yn p53_hy_obfs_now)"
         echo -e "  xt_u32 module: $(p53_yn p53_mod_loaded xt_u32)\n"
         echo -e "  ${WHITE}[ CASCADING ROUTING MODES ]${NC}"
-        echo -e "  ${GREEN}1)${NC} SlowDNS only    ${CYAN}- dnstt on 53, Hysteria on $P53_HY_PORT${NC}"
-        echo -e "  ${GREEN}2)${NC} Hysteria only   ${CYAN}- Hysteria on 53, SlowDNS stopped${NC}"
-        echo -e "  ${GREEN}3)${NC} Shared HY       ${CYAN}- dnstt + Hysteria on 53 ${YELLOW}(obfs ON)${NC}"
-        echo -e "  ${GREEN}4)${NC} Shared UDP      ${CYAN}- dnstt + udp-custom on 53${NC}"
-        echo -e "  ${GREEN}5)${NC} Shared ALL      ${CYAN}- dnstt + Hysteria + udp-custom on 53 ${RED}(obfs OFF)${NC}"
+        echo -e "  ${GREEN}1)${NC} 🐌 SlowDNS only    ${CYAN}- dnstt on 53, Hysteria on $P53_HY_PORT${NC}"
+        echo -e "  ${GREEN}2)${NC} 🚀 Hysteria only   ${CYAN}- Hysteria on 53, SlowDNS stopped${NC}"
+        echo -e "  ${GREEN}3)${NC} 🔗 Shared HY       ${CYAN}- dnstt + Hysteria on 53 ${YELLOW}(obfs ON)${NC}"
+        echo -e "  ${GREEN}4)${NC} 🧩 Shared UDP      ${CYAN}- dnstt + udp-custom on 53${NC}"
+        echo -e "  ${GREEN}5)${NC} 🎛️ Shared ALL      ${CYAN}- dnstt + Hysteria + udp-custom on 53 ${RED}(obfs OFF)${NC}"
         echo -e "  ${CYAN}────────────────────────────────────────────────────────╣${NC}"
-        echo -e "  ${GREEN}6)${NC} Reset Engine    ${CYAN}- drop mux rules, reset bindings${NC}"
-        echo -e "  ${GREEN}7)${NC} View Raw Demux Counters (Traffic Split Verify)\n"
-        echo -e "  ${RED}0)${NC} Back\n"
-        echo -e "  ${GREEN}8)${NC} Install / Repair SlowDNS (dnstt)\n"
+        echo -e "  ${GREEN}6)${NC} ♻️ Reset Engine    ${CYAN}- drop mux rules, reset bindings${NC}"
+        echo -e "  ${GREEN}7)${NC} 📈 View Raw Demux Counters (Traffic Split Verify)\n"
+        echo -e "  ${RED}0)${NC} ↩️ Back\n"
+        echo -e "  ${GREEN}8)${NC} 🛠️ Install / Repair SlowDNS (dnstt)\n"
         read -rp "  Select mode [0-8]: " opt
         case $opt in
             1) echo; p53_set_mode slowdns;    read -rp "  Press enter..." ;;
@@ -879,10 +879,10 @@ menu_bbr() {
             echo -e "  ${YELLOW}TCP BBR is not enabled${NC}"
         fi
         echo ""
-        echo -e "  ${GREEN}1)${NC} Install / Enable BBR (kernel module + persistent settings)"
-        echo -e "  ${GREEN}2)${NC} Disable BBR (return to CUBIC / fq_codel)"
-        echo -e "  ${GREEN}3)${NC} Refresh status"
-        echo -e "  ${YELLOW}0)${NC} Back"
+        echo -e "  ${GREEN}1)${NC} 🏎️ Install / Enable BBR (kernel module + persistent settings)"
+        echo -e "  ${GREEN}2)${NC} 🛑 Disable BBR (return to CUBIC / fq_codel)"
+        echo -e "  ${GREEN}3)${NC} 🔄 Refresh status"
+        echo -e "  ${YELLOW}0)${NC} ↩️ Back"
         echo ""
         read -rp "  Select [0-3]: " option
         case "$option" in
@@ -897,11 +897,11 @@ menu_bbr() {
 menu_settings() {
     while true; do
         show_header "› Settings › Management"
-        echo -e "  ${GREEN}1)${NC} Clear System Logs"
-        echo -e "  ${GREEN}2)${NC} View Service Logs"
-        echo -e "  ${GREEN}3)${NC} Restart All Services"
-        echo -e "  ${GREEN}4)${NC} Check Service Status"
-        echo -e "  ${YELLOW}0)${NC} Back to Main Menu\n"
+        echo -e "  ${GREEN}1)${NC} 🧹 Clear System Logs"
+        echo -e "  ${GREEN}2)${NC} 📜 View Service Logs"
+        echo -e "  ${GREEN}3)${NC} 🔄 Restart All Services"
+        echo -e "  ${GREEN}4)${NC} ✅ Check Service Status"
+        echo -e "  ${YELLOW}0)${NC} ↩️ Back to Main Menu\n"
         read -p "  Select option: " settings_option
         case $settings_option in
             1) journalctl --vacuum-time=1d; echo -e "\n  ${GREEN}✓ Logs cleared!${NC}\n"; read -p "  Press enter..." ;;
@@ -928,10 +928,10 @@ menu_backup() { show_header "› Backup"; echo -e "  ${YELLOW}Coming soon...${NC
 menu_domain() {
     while true; do
         show_header "› Domain › Management"
-        echo -e "  ${GREEN}1)${NC} Renew SSL Certificate"
-        echo -e "  ${GREEN}2)${NC} Multi-Domain / Nameserver Manager"
-        echo -e "  ${GREEN}3)${NC} View Certificate Info"
-        echo -e "  ${YELLOW}0)${NC} Back to Main Menu\n"
+        echo -e "  ${GREEN}1)${NC} 🔐 Renew SSL Certificate"
+        echo -e "  ${GREEN}2)${NC} 🌍 Multi-Domain / Nameserver Manager"
+        echo -e "  ${GREEN}3)${NC} 📄 View Certificate Info"
+        echo -e "  ${YELLOW}0)${NC} ↩️ Back to Main Menu\n"
         read -p "  Select option: " domain_option
         case $domain_option in
             1) systemctl stop nginx 2>/dev/null; ~/.acme.sh/acme.sh --renew -d "${DOMAIN}" --force; systemctl start nginx 2>/dev/null; read -p "  Press enter..." ;;
@@ -1090,7 +1090,7 @@ full_diagnostics() {
     clear
     get_system_info
     echo -e "${CYAN}╔════════════════════════════════════════════════════════╗${NC}"
-    echo -e "${CYAN}║${NC} ${PURPLE}AFTERLIFE VPN Diagnostics                        ${CYAN}║${NC}"
+    echo -e "${CYAN}║${NC} ${PURPLE}🛡️ AFTERLIFE VPN Diagnostics                     ${CYAN}║${NC}"
     echo -e "${CYAN}╚════════════════════════════════════════════════════════╝${NC}"
     for srv in nginx xray dropbear hysteria dnstt udp-custom; do
         if systemctl is-active --quiet "$srv" 2>/dev/null; then
